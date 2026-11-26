@@ -1,0 +1,23 @@
+[hidden] { display: none !important; }
+
+.login {
+  max-width: 380px;
+  margin: 10vh auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.login .brand { color: var(--black); }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.form-grid.one { grid-template-columns: 1fr; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.form-grid input, .form-grid select { width: 100%; }
+.form-grid .actions { grid-column: 1 / -1; }
+
+.topbar .who { display: flex; gap: 8px; align-items: center; font-size: 13px; }
