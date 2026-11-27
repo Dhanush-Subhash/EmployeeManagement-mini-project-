@@ -2,8 +2,9 @@
 
 const PAGES = [
   { key: 'dashboard', label: 'Dashboard', title: 'Dashboard', render: renderDashboard },
-  { key: 'flow', label: 'Flowchart', title: 'Flowchart planner', render: renderFlowPage },
+  { key: 'flow', label: 'Site Flowcharts', title: 'Site flowcharts', render: renderFlowPage },
   { key: 'tasks', label: 'Tasks', title: 'Tasks', render: renderTasks },
+  { key: 'sites', label: 'Sites & Schedule', title: 'Sites and work schedule', render: renderSites },
   { key: 'people', label: 'Employees', title: 'Employees and payroll', render: renderPeople },
   { key: 'leave', label: 'Leave & Attendance', title: 'Leave and attendance', render: renderLeave },
   { key: 'reviews', label: 'Performance', title: 'Performance reviews', render: renderReviews },

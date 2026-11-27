@@ -1,4 +1,4 @@
-// flow.js - the flowchart planner (admin only). Add shapes, drag, link, and edit properties.
+// flow.js - per-site flowchart planner. Add shapes, drag, link, and edit properties.
 
 const FLOW_W = 1400;
 const FLOW_H = 700;
@@ -12,7 +12,19 @@ const flowUI = {
 };
 
 function renderFlowPage(view) {
+  const site = currentSite();
   view.innerHTML = `
+    <section class="page-head">
+      <div>
+        <h1 style="margin:0">Site flowchart</h1>
+        <p class="muted" style="margin:4px 0 0">Each client site has its own workflow.</p>
+      </div>
+      <label class="who">Site
+        <select id="flowSiteSelect">
+          ${sites().map(s => `<option value="${esc(s.id)}" ${s.id === site?.id ? 'selected' : ''}>${esc(s.name)} · ${esc(s.client)}</option>`).join('')}
+        </select>
+      </label>
+    </section>
     <section class="card toolbar">
       <div class="palette">
         ${SHAPE_TYPES.map(t =>
@@ -34,6 +46,16 @@ function renderFlowPage(view) {
     </section>`;
 
   const svg = document.getElementById('flowSvg');
+  document.getElementById('flowSiteSelect').onchange = e => {
+    Store.data.activeSiteId = e.target.value;
+    Store.save();
+    flowUI.selNode = null;
+    flowUI.selEdge = null;
+    flowUI.linkMode = false;
+    flowUI.linkFrom = null;
+    flowUI.drag = null;
+    renderFlowPage(view);
+  };
   svg.addEventListener('pointerdown', onPointerDown);
   svg.addEventListener('pointermove', onPointerMove);
   svg.addEventListener('pointerup', onPointerUp);
@@ -70,7 +92,7 @@ function updateToolbar() {
 }
 
 function addNode(type) {
-  const flow = Store.data.flow;
+  const flow = currentFlow();
   const k = flow.nodes.length;
   const s = SIZES[type];
   const node = {
@@ -94,14 +116,14 @@ function addNode(type) {
 }
 
 function addEdge(from, to) {
-  const flow = Store.data.flow;
+  const flow = currentFlow();
   if (flow.edges.some(e => e.from === from && e.to === to)) return toast('Those two shapes are already linked.');
   flow.edges.push({ id: uid('e'), from, to });
   Store.save();
 }
 
 function deleteSelected() {
-  const flow = Store.data.flow;
+  const flow = currentFlow();
   if (flowUI.selNode) {
     flow.nodes = flow.nodes.filter(n => n.id !== flowUI.selNode);
     flow.edges = flow.edges.filter(e => e.from !== flowUI.selNode && e.to !== flowUI.selNode);
@@ -208,7 +230,7 @@ function onPointerUp(e) {
 function drawFlow() {
   const svg = document.getElementById('flowSvg');
   if (!svg) return;
-  const { nodes, edges } = Store.data.flow;
+  const { nodes, edges } = currentFlow();
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
 
   const defs = `<defs>
@@ -298,16 +320,8 @@ function drawProps() {
       Store.save(); drawFlow(); drawProps();
     };
     document.getElementById('pAssignee').onchange = e => {
-      const previousAssignee = n.assignee;
-      n.assignee = e.target.value || null;
-      if (n.assignee && n.assignee !== previousAssignee) {
-        notifyUser(n.assignee, `You were assigned "${n.label}".`);
-        logActivity(`${profileName(n.assignee)} was assigned "${n.label}"`);
-      }
-      if (previousAssignee && previousAssignee !== n.assignee) {
-        notifyUser(previousAssignee, `You are no longer assigned "${n.label}".`);
-      }
-      Store.save(); drawFlow(); drawProps();
+      switchTaskOwner(n, e.target.value || null);
+      drawFlow(); drawProps();
     };
     document.getElementById('pStatus').onchange = e => {
       setStatus(n, e.target.value);
@@ -321,7 +335,7 @@ function drawProps() {
   }
 
   if (flowUI.selEdge) {
-    const ed = Store.data.flow.edges.find(x => x.id === flowUI.selEdge);
+    const ed = currentFlow().edges.find(x => x.id === flowUI.selEdge);
     if (!ed) { flowUI.selEdge = null; return drawProps(); }
     box.innerHTML = `
       <h3 class="section-title">Link</h3>

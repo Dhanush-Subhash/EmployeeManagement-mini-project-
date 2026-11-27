@@ -244,6 +244,29 @@ th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
   flex-wrap: wrap;
 }
 
+/* ---------- Multi-site schedule ---------- */
+.site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.site-card { min-width: 0; }
+.site-card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.site-card-head h2 { font-size: 20px; margin: 8px 0 2px; }
+.site-card-head p { margin: 0; }
+.site-progress { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.site-progress strong { font-size: 24px; }
+.site-recommendation { margin: 18px 0; padding: 12px; border: 2px solid var(--black); border-radius: 10px; background: var(--orange-soft); }
+.site-recommendation .section-title { margin-bottom: 6px; }
+.site-recommendation p { margin: 4px 0 0; }
+.site-task-list { display: flex; flex-direction: column; gap: 8px; }
+.site-task { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px; border: 2px solid var(--black); border-radius: 9px; }
+.site-task-ready { background: var(--orange-soft); }
+.site-task-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.site-reassign { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
+.site-reassign label { display: flex; flex-direction: column; gap: 4px; }
+.site-reassign select { max-width: 190px; }
+.dashboard-sites { display: flex; flex-direction: column; gap: 14px; }
+.dashboard-site { display: flex; flex-direction: column; gap: 6px; }
+.dashboard-site > div:first-child { display: flex; justify-content: space-between; gap: 10px; }
+.dashboard-site .muted { overflow-wrap: anywhere; }
+
 /* ---------- Flowchart ---------- */
 .toolbar { display: flex; flex-direction: column; gap: 12px; }
 .palette { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -345,6 +368,10 @@ th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
   .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
   .form-grid label, .form-grid input, .form-grid select { min-width: 0; max-width: 100%; }
   .task > * { min-width: 0; }
+  .site-task { flex-direction: column; }
+  .site-reassign { width: 100%; }
+  .site-reassign label { flex: 1 1 180px; }
+  .site-reassign select { width: 100%; max-width: none; }
   body.nav-open { overflow: hidden; }
 }
 @media (max-width: 560px) {

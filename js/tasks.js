@@ -78,7 +78,7 @@ function taskList(list, showActions) {
           <div>
             <div style="font-weight:800">${esc(n.label)}</div>
             <div class="muted">
-              ${esc(profileName(n.assignee))} &middot; ${esc(fmtDate(n.deadline))}
+              ${esc(taskSiteName(n))} &middot; ${esc(profileName(n.assignee))} &middot; ${esc(fmtDate(n.deadline))}
               ${tl ? ` &middot; <span class="badge ${tl.late ? 'late' : ''}">${esc(tl.text)}</span>` : ''}
             </div>
             ${waitingOn.length ? `<div class="muted">Waiting on: ${esc(waitingOn.join(', '))}</div>` : ''}

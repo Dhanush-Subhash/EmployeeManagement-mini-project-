@@ -14,6 +14,8 @@ function renderDashboard(view) {
   const ready = scope.filter(n => n.status !== 'done' && isReady(n)).length;
   const overdue = scope.filter(isOverdue).length;
   const pct = total ? Math.round((done / total) * 100) : 0;
+  const visible = visibleSites();
+  const activeSites = visible.filter(site => site.flow.nodes.some(n => n.assignee && n.status !== 'done')).length;
 
   // Team table (admin) or just you (employee)
   const people = admin
@@ -36,10 +38,11 @@ function renderDashboard(view) {
       </tr>`;
   }).join('') || `<tr><td colspan="5" class="muted">No assigned steps yet.</td></tr>`;
 
-  const nextList = scope.filter(n => n.status !== 'done' && isReady(n));
+  const nextList = scope.filter(n => n.status !== 'done' && isReady(n))
+    .sort((a, b) => (a.deadline ? new Date(a.deadline).getTime() : Infinity) - (b.deadline ? new Date(b.deadline).getTime() : Infinity));
   const nextHtml = nextList.length
     ? `<ul class="next-list" style="margin:0;padding-left:18px">
-        ${nextList.map(n => `<li><b>${esc(n.label)}</b> <span class="muted">${esc(profileName(n.assignee))} &middot; ${esc(fmtDate(n.deadline))}</span></li>`).join('')}
+        ${nextList.map(n => `<li><b>${esc(n.label)}</b> <span class="muted">${esc(taskSiteName(n))} &middot; ${esc(profileName(n.assignee))} &middot; ${esc(fmtDate(n.deadline))}</span></li>`).join('')}
        </ul>`
     : `<div class="empty">No steps ready right now.</div>`;
 
@@ -51,11 +54,12 @@ function renderDashboard(view) {
     const tl = timeLeft(n.deadline);
     return `<tr>
       <td>${esc(n.label)}</td>
+      <td>${esc(taskSiteName(n))}</td>
       <td>${esc(profileName(n.assignee))}</td>
       <td>${esc(fmtDate(n.deadline))}</td>
       <td><span class="badge ${tl.late ? 'late' : ''}">${esc(tl.text)}</span></td>
     </tr>`;
-  }).join('') || `<tr><td colspan="4" class="muted">No open deadlines.</td></tr>`;
+  }).join('') || `<tr><td colspan="5" class="muted">No open deadlines.</td></tr>`;
 
   const recent = scope
     .filter(n => n.doneAt)
@@ -63,7 +67,7 @@ function renderDashboard(view) {
     .slice(0, 5);
   const recentHtml = recent.length
     ? `<ul style="margin:0;padding-left:18px">
-        ${recent.map(n => `<li><b>${esc(n.label)}</b> <span class="muted">by ${esc(profileName(n.assignee))} &middot; ${esc(fmtDate(n.doneAt))}</span></li>`).join('')}
+        ${recent.map(n => `<li><b>${esc(n.label)}</b> <span class="muted">at ${esc(taskSiteName(n))}, by ${esc(profileName(n.assignee))} &middot; ${esc(fmtDate(n.doneAt))}</span></li>`).join('')}
        </ul>`
     : `<div class="empty">Nothing completed yet.</div>`;
 
@@ -83,6 +87,7 @@ function renderDashboard(view) {
       <div class="card stat"><div class="num">${doing}</div><div class="lbl">In progress</div></div>
       <div class="card stat"><div class="num">${ready}</div><div class="lbl">Ready now</div></div>
       <div class="card stat"><div class="num">${overdue}</div><div class="lbl">Overdue</div></div>
+      <div class="card stat"><div class="num">${activeSites}</div><div class="lbl">Active sites</div></div>
     </section>
 
     <section class="card">
@@ -104,17 +109,45 @@ function renderDashboard(view) {
       </div>
     </section>
 
-    <section class="grid two">
-      <div class="card">
+    <section class="card">
         <h3 class="section-title">Upcoming deadlines</h3>
         <table>
-          <thead><tr><th>Step</th><th>Owner</th><th>Due</th><th>Time left</th></tr></thead>
+          <thead><tr><th>Work</th><th>Site</th><th>Owner</th><th>Due</th><th>Time left</th></tr></thead>
           <tbody>${upcomingRows}</tbody>
         </table>
+    </section>
+
+    <section class="grid two">
+      <div class="card">
+        <h3 class="section-title">Site progress</h3>
+        ${visible.length ? `<div class="dashboard-sites">${visible.map(site => {
+          const work = site.flow.nodes.filter(n => n.assignee);
+          const complete = work.filter(n => n.status === 'done').length;
+          const percent = work.length ? Math.round(complete / work.length * 100) : 0;
+          const next = work.filter(n => n.status !== 'done').sort((a, b) => Number(isReady(b)) - Number(isReady(a)) || (a.deadline ? new Date(a.deadline).getTime() : Infinity) - (b.deadline ? new Date(b.deadline).getTime() : Infinity))[0];
+          return `<div class="dashboard-site"><div><b>${esc(site.name)}</b><span class="muted">${esc(site.client)}</span></div><div class="bar"><span style="width:${percent}%"></span></div><span class="muted">${next ? `Next: ${esc(next.label)} · ${esc(profileName(next.assignee))} · ${esc(fmtDate(next.deadline))}` : 'All work complete'}</span></div>`;
+        }).join('')}</div>` : '<div class="empty">No sites assigned yet.</div>'}
       </div>
       <div class="card">
         <h3 class="section-title">Recently completed</h3>
         ${recentHtml}
       </div>
-    </section>`;
+    </section>
+    ${curProfile().role === 'admin' ? dashboardSwitches() : ''}`;
+}
+
+function dashboardSwitches() {
+  const rows = Store.data.reassignmentLog.slice(0, 8).map(entry => {
+    const site = sites().find(s => s.id === entry.siteId);
+    return `<tr>
+      <td>${esc(profileName(entry.actorId))}</td>
+      <td>${esc(new Date(entry.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</td>
+      <td>${esc(entry.task)} <span class="muted">· ${esc(site ? `${site.name} (${site.client})` : 'Removed site')}</span></td>
+      <td>${esc(profileName(entry.previousOwnerId))} → ${esc(profileName(entry.newOwnerId))}</td>
+      <td>${esc(fmtDate(entry.dueAt))}</td>
+    </tr>`;
+  }).join('');
+  return `<section class="card"><h3 class="section-title">Job switch log</h3>
+    ${rows ? `<table><thead><tr><th>Switched by</th><th>Switch time</th><th>Work</th><th>Owner change</th><th>Job due</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No job switches yet.</div>'}
+  </section>`;
 }

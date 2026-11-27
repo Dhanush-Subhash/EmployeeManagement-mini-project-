@@ -7,7 +7,37 @@ const Store = {
   async load() {
     try { this.data = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { this.data = null; }
     if (!this.data) this.data = await seedData();
+    let migrated = false;
     if (!Array.isArray(this.data.notifications)) this.data.notifications = [];
+    if (!Array.isArray(this.data.reassignmentLog)) this.data.reassignmentLog = [];
+    if (!Array.isArray(this.data.sites)) {
+      migrated = true;
+      const legacyFlow = this.data.flow;
+      this.data.sites = legacyFlow ? [{
+        id: 'site-imported', client: 'Existing client', name: 'Existing solar project', location: '',
+        createdAt: new Date().toISOString(), flow: legacyFlow
+      }] : [];
+      if (legacyFlow && this.data.profiles?.length) {
+        this.data.sites.push(
+          makeSampleSite('site-shanti', 'Shanti Housing Society', 'Shanti Heights Rooftop', 'Pune', ['p-meena', 'p-mgr', 'p-ravi'], 18),
+          makeSampleSite('site-cedar', 'Cedar Logistics', 'Cedar Grove Warehouse', 'Nashik', ['p-ravi', 'p-meena', 'p-ravi'], 30)
+        );
+      }
+      delete this.data.flow;
+      this.data.sites.forEach(site => {
+        const firstWork = site.flow.nodes.find(n => n.assignee && n.status !== 'done' && isReady(n));
+        if (firstWork) this.data.notifications.push({
+          id: uid('nt'), recipientId: firstWork.assignee,
+          text: `Work is ready: "${firstWork.label}" at ${site.name}.`,
+          at: new Date().toISOString(), read: false
+        });
+      });
+    }
+    if (!this.data.activeSiteId || !this.data.sites.some(s => s.id === this.data.activeSiteId)) {
+      this.data.activeSiteId = this.data.sites[0]?.id || null;
+      migrated = true;
+    }
+    if (migrated) this.save();
     return this.data;
   },
   save() { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); }
@@ -51,13 +81,53 @@ async function seedData() {
     };
   }));
 
+  const sites = [{
+    id: 'site-north-ridge', client: 'SunPeak Homes', name: 'North Ridge Residence', location: 'Pune',
+    createdAt: new Date().toISOString(), flow: { nodes, edges }
+  },
+  makeSampleSite('site-shanti', 'Shanti Housing Society', 'Shanti Heights Rooftop', 'Pune', ['p-meena', 'p-mgr', 'p-ravi'], 18),
+  makeSampleSite('site-cedar', 'Cedar Logistics', 'Cedar Grove Warehouse', 'Nashik', ['p-ravi', 'p-meena', 'p-ravi'], 30)];
+  const notifications = sites.flatMap(site => {
+    const firstWork = site.flow.nodes.find(n => n.assignee && n.status !== 'done');
+    return firstWork ? [{
+      id: uid('nt'), recipientId: firstWork.assignee,
+      text: `Work is ready: "${firstWork.label}" at ${site.name}.`,
+      at: new Date().toISOString(), read: false
+    }] : [];
+  });
+
   return {
     profiles,
     currentProfileId: null,
-    flow: { nodes, edges },
-    attendance: [], leaves: [], reviews: [], activity: [], notifications: [],
+    sites, activeSiteId: sites[0].id,
+    attendance: [], leaves: [], reviews: [], activity: [], notifications,
+    reassignmentLog: [],
     settings: { company: 'FlowPilot Demo Co.', taxRate: 10, allowanceRate: 10, annualLeave: 18 }
   };
+}
+
+function makeSampleSite(id, client, name, location, owners, offsetHours = 12) {
+  const due = hours => {
+    const d = new Date(Date.now() + hours * 3600e3);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const mk = (key, type, label, x, owner, status, hours) => ({
+    id: `${id}-${key}`, type, label, x, y: 190, assignee: owner, status,
+    deadline: hours == null ? '' : due(offsetHours + hours), startedAt: null, doneAt: null
+  });
+  const nodes = [
+    mk('start', 'terminal', 'Start', 40, null, 'done', null),
+    mk('survey', 'process', 'Site survey', 200, owners[0], 'todo', 0),
+    mk('design', 'process', 'Design and approval', 390, owners[1], 'todo', 18),
+    mk('install', 'process', 'Panel installation', 580, owners[2], 'todo', 42),
+    mk('inspect', 'process', 'Electrical inspection', 770, owners[0], 'todo', 64),
+    mk('commission', 'process', 'Commission system', 960, owners[2], 'todo', 84),
+    mk('end', 'terminal', 'End', 1160, null, 'todo', null)
+  ];
+  nodes[0].doneAt = new Date().toISOString();
+  const edges = nodes.slice(1).map((node, index) => ({ id: `${id}-edge-${index + 1}`, from: nodes[index].id, to: node.id }));
+  return { id, client, name, location, createdAt: new Date().toISOString(), flow: { nodes, edges } };
 }
 
 // ---------- helpers ----------
@@ -95,10 +165,35 @@ function logActivity(text) {
   Store.save();
 }
 
-function nodeById(id) { return Store.data.flow.nodes.find(n => n.id === id); }
+function sites() { return Store.data.sites || []; }
+
+function currentSite() {
+  return sites().find(s => s.id === Store.data.activeSiteId) || sites()[0] || null;
+}
+
+function currentFlow() { return currentSite()?.flow || { nodes: [], edges: [] }; }
+
+function siteForNode(nodeOrId) {
+  const id = typeof nodeOrId === 'string' ? nodeOrId : nodeOrId?.id;
+  return sites().find(site => site.flow.nodes.some(n => n.id === id)) || null;
+}
+
+function nodeById(id) {
+  for (const site of sites()) {
+    const node = site.flow.nodes.find(n => n.id === id);
+    if (node) return node;
+  }
+  return null;
+}
+
+function taskSiteName(node) {
+  const site = siteForNode(node);
+  return site ? `${site.name} (${site.client})` : 'Unassigned site';
+}
 
 function predecessors(id) {
-  return Store.data.flow.edges.filter(e => e.to === id).map(e => nodeById(e.from)).filter(Boolean);
+  const site = siteForNode(id);
+  return (site?.flow.edges || []).filter(e => e.to === id).map(e => nodeById(e.from)).filter(Boolean);
 }
 
 // A step is ready when it is not finished and every step before it is done.
@@ -107,7 +202,7 @@ function isReady(node) {
 }
 
 // Only steps with an assignee are work items. Start and End are structure.
-function tasks() { return Store.data.flow.nodes.filter(n => n.assignee); }
+function tasks() { return sites().flatMap(site => site.flow.nodes.filter(n => n.assignee)); }
 
 function fmtDate(iso) {
   if (!iso) return 'No deadline';
@@ -139,15 +234,15 @@ function setStatus(node, status) {
 
   const assignee = Store.data.profiles.find(p => p.id === node.assignee);
   if (assignee && status === 'doing') {
-    notifyWorkLeaders(assignee, `${assignee.name} started "${node.label}".`);
+    notifyWorkLeaders(assignee, `${assignee.name} started "${node.label}" at ${taskSiteName(node)}.`);
   }
   if (assignee && status === 'done') {
-    notifyWorkLeaders(assignee, `${assignee.name} completed "${node.label}".`);
-    Store.data.flow.edges
+    notifyWorkLeaders(assignee, `${assignee.name} completed "${node.label}" at ${taskSiteName(node)}.`);
+    (siteForNode(node)?.flow.edges || [])
       .filter(edge => edge.from === node.id)
       .map(edge => nodeById(edge.to))
       .filter(next => next && next.assignee && next.status !== 'done' && isReady(next))
-      .forEach(next => notifyUser(next.assignee, `You can now start "${next.label}".`));
+      .forEach(next => notifyUser(next.assignee, `You can now start "${next.label}" at ${taskSiteName(next)}.`));
   }
   Store.save();
 }
