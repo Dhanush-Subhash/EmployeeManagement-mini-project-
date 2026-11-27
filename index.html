@@ -25,10 +25,14 @@
       <nav id="nav"></nav>
       <div class="side-foot">Data is saved in this browser.</div>
     </aside>
+    <button id="navBackdrop" class="nav-backdrop" type="button" aria-label="Close navigation" hidden></button>
     <div class="main">
       <header class="topbar">
         <h2 id="pageTitle">Dashboard</h2>
         <div class="who">
+          <button class="mobile-menu-toggle btn ghost" id="mobileMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav">
+            <span class="logo" aria-hidden="true">FP</span>
+          </button>
           <div class="notification-wrap">
             <button class="btn small ghost notification-button" id="notificationToggle" type="button" aria-expanded="false" aria-controls="notificationPanel">
               Notifications <span id="notificationCount" class="notification-count" hidden>0</span>

@@ -59,9 +59,41 @@ async function init() {
   setupLogin();
   document.getElementById('logoutBtn').onclick = logout;
   setupNotifications();
+  setupMobileNav();
   window.addEventListener('hashchange', navigate);
   document.addEventListener('keydown', onFlowKey);
   showApp();
+}
+
+function setupMobileNav() {
+  const toggle = document.getElementById('mobileMenuToggle');
+  const backdrop = document.getElementById('navBackdrop');
+  const shell = document.getElementById('shell');
+  if (!toggle || !backdrop || !shell) return;
+
+  const close = () => {
+    shell.classList.remove('menu-open');
+    backdrop.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Open navigation');
+    document.body.classList.remove('nav-open');
+  };
+  toggle.onclick = () => {
+    const open = !shell.classList.contains('menu-open');
+    shell.classList.toggle('menu-open', open);
+    backdrop.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    document.body.classList.toggle('nav-open', open);
+  };
+  backdrop.onclick = close;
+  document.getElementById('nav').addEventListener('click', e => {
+    if (e.target.closest('.nav-link')) close();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') close();
+  });
+  window.matchMedia('(min-width: 901px)').addEventListener('change', close);
 }
 
 init();
