@@ -1,6 +1,6 @@
 # FlowPilot - Work and HR Planner
 
-A browser-based workplace app. Admins build workflow flowcharts and assign steps. Employees see what to do next. HR features cover employees, leave, attendance, payroll, and performance reviews.
+A browser-based workplace app. Admins build workflow flowcharts and assign steps. Employees see what to do next and receive notifications for assignments and newly unlocked work. Managers and HR receive notifications when employees start or complete work. HR features cover employees, leave, attendance, payroll, and performance reviews.
 
 ## Run it
 
@@ -17,7 +17,7 @@ Demo logins: admin / admin123, hr / hr12345, manager / mgr12345, ravi / ravi123
 | Dashboard | team | team | team | own |
 | Flowchart planner | yes | no | yes | no |
 | Tasks | all | all | all | own |
-| Employees and payroll | yes | yes | no | no |
+| Employees and payroll | yes | no | no | no |
 | Leave and attendance | approve all | approve all | approve reports | own |
 | Performance reviews | all | all | write for reports | read own |
 | My Profile and payslip | yes | yes | yes | yes |
@@ -33,6 +33,7 @@ js/shapes.js        flowchart symbols
 js/auth.js          login, logout, role permissions
 js/flow.js          flowchart planner
 js/tasks.js         task queue
+js/notifications.js user notification inbox and work updates
 js/dashboard.js     progress dashboard
 js/people.js        employees, payroll, payslips, My Profile
 js/leave.js         attendance, leave requests, approvals

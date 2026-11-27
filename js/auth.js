@@ -3,7 +3,7 @@
 // Which pages each role may open.
 const PERMS = {
   admin:    ['dashboard', 'flow', 'tasks', 'people', 'leave', 'reviews', 'profile'],
-  hr:       ['dashboard', 'tasks', 'people', 'leave', 'reviews', 'profile'],
+  hr:       ['dashboard', 'tasks', 'leave', 'reviews', 'profile'],
   manager:  ['dashboard', 'flow', 'tasks', 'leave', 'reviews', 'profile'],
   employee: ['dashboard', 'tasks', 'leave', 'reviews', 'profile']
 };

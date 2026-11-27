@@ -298,7 +298,15 @@ function drawProps() {
       Store.save(); drawFlow(); drawProps();
     };
     document.getElementById('pAssignee').onchange = e => {
+      const previousAssignee = n.assignee;
       n.assignee = e.target.value || null;
+      if (n.assignee && n.assignee !== previousAssignee) {
+        notifyUser(n.assignee, `You were assigned "${n.label}".`);
+        logActivity(`${profileName(n.assignee)} was assigned "${n.label}"`);
+      }
+      if (previousAssignee && previousAssignee !== n.assignee) {
+        notifyUser(previousAssignee, `You are no longer assigned "${n.label}".`);
+      }
       Store.save(); drawFlow(); drawProps();
     };
     document.getElementById('pStatus').onchange = e => {

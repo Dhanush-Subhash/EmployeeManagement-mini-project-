@@ -29,6 +29,18 @@
       <header class="topbar">
         <h2 id="pageTitle">Dashboard</h2>
         <div class="who">
+          <div class="notification-wrap">
+            <button class="btn small ghost notification-button" id="notificationToggle" type="button" aria-expanded="false" aria-controls="notificationPanel">
+              Notifications <span id="notificationCount" class="notification-count" hidden>0</span>
+            </button>
+            <section class="notification-panel card" id="notificationPanel" hidden aria-label="Notifications">
+              <div class="notification-head">
+                <strong>Notifications</strong>
+                <button class="btn small ghost" id="markNotificationsRead" type="button">Mark all read</button>
+              </div>
+              <div id="notificationList" class="notification-list"></div>
+            </section>
+          </div>
           <span id="userChip" class="badge"></span>
           <button class="btn small ghost" id="logoutBtn">Log out</button>
         </div>
@@ -40,6 +52,7 @@
   <div id="toast" class="toast"></div>
 
   <script src="js/store.js"></script>
+  <script src="js/notifications.js"></script>
   <script src="js/shapes.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/flow.js"></script>

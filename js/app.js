@@ -22,12 +22,15 @@ function showApp() {
     .filter(p => can(p.key))
     .map(p => `<a class="nav-link" href="#/${p.key}" data-key="${p.key}">${p.label}</a>`)
     .join('');
+  refreshNotifications();
   navigate();
 }
 
 function navigate() {
   if (!curProfile()) return;
   const key = location.hash.replace('#/', '');
+  const requestedPage = PAGES.find(p => p.key === key);
+  if (requestedPage && !can(requestedPage.key)) toast('you dont have access');
   const page = PAGES.find(p => p.key === key && can(p.key)) || PAGES.find(p => can(p.key));
 
   document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.key === page.key));
@@ -55,6 +58,7 @@ async function init() {
   }
   setupLogin();
   document.getElementById('logoutBtn').onclick = logout;
+  setupNotifications();
   window.addEventListener('hashchange', navigate);
   document.addEventListener('keydown', onFlowKey);
   showApp();

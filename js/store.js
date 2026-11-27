@@ -7,6 +7,7 @@ const Store = {
   async load() {
     try { this.data = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { this.data = null; }
     if (!this.data) this.data = await seedData();
+    if (!Array.isArray(this.data.notifications)) this.data.notifications = [];
     return this.data;
   },
   save() { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); }
@@ -54,7 +55,7 @@ async function seedData() {
     profiles,
     currentProfileId: null,
     flow: { nodes, edges },
-    attendance: [], leaves: [], reviews: [], activity: [],
+    attendance: [], leaves: [], reviews: [], activity: [], notifications: [],
     settings: { company: 'FlowPilot Demo Co.', taxRate: 10, allowanceRate: 10, annualLeave: 18 }
   };
 }
@@ -127,11 +128,27 @@ function timeLeft(deadline) {
 // ---------- step status ----------
 
 function setStatus(node, status) {
+  const previousStatus = node.status;
+  if (previousStatus === status) return;
   node.status = status;
   const now = new Date().toISOString();
   if (status === 'doing' && !node.startedAt) node.startedAt = now;
   if (status === 'done') node.doneAt = node.doneAt || now;
   if (status !== 'done') node.doneAt = null;
+  Store.save();
+
+  const assignee = Store.data.profiles.find(p => p.id === node.assignee);
+  if (assignee && status === 'doing') {
+    notifyWorkLeaders(assignee, `${assignee.name} started "${node.label}".`);
+  }
+  if (assignee && status === 'done') {
+    notifyWorkLeaders(assignee, `${assignee.name} completed "${node.label}".`);
+    Store.data.flow.edges
+      .filter(edge => edge.from === node.id)
+      .map(edge => nodeById(edge.to))
+      .filter(next => next && next.assignee && next.status !== 'done' && isReady(next))
+      .forEach(next => notifyUser(next.assignee, `You can now start "${next.label}".`));
+  }
   Store.save();
 }
 
