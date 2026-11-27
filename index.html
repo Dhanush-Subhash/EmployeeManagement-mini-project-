@@ -30,9 +30,6 @@
       <header class="topbar">
         <h2 id="pageTitle">Dashboard</h2>
         <div class="who">
-          <button class="mobile-menu-toggle btn ghost" id="mobileMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav">
-            <span class="logo" aria-hidden="true">FP</span>
-          </button>
           <div class="notification-wrap">
             <button class="btn small ghost notification-button" id="notificationToggle" type="button" aria-expanded="false" aria-controls="notificationPanel">
               Notifications <span id="notificationCount" class="notification-count" hidden>0</span>
@@ -47,6 +44,9 @@
           </div>
           <span id="userChip" class="badge"></span>
           <button class="btn small ghost" id="logoutBtn">Log out</button>
+          <button class="mobile-menu-toggle btn ghost" id="mobileMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav">
+            <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
         </div>
       </header>
       <main id="view"></main>

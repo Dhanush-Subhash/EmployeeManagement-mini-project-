@@ -26,6 +26,15 @@ function renderFlowPage(view) {
       </label>
     </section>
     <section class="card toolbar">
+      <div class="tools flow-copy-tools">
+        <label>Copy flowchart from
+          <select id="flowCopySource" ${sites().length < 2 ? 'disabled' : ''}>
+            ${sites().filter(s => s.id !== site?.id).map(s => `<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.client)}</option>`).join('')}
+          </select>
+        </label>
+        <button class="btn ghost" id="copyFlowBtn" type="button" ${sites().length < 2 ? 'disabled' : ''}>Copy flowchart</button>
+        <span class="muted">Copies shapes and links only. Steps become unassigned and reset to To do with no due dates.</span>
+      </div>
       <div class="palette">
         ${SHAPE_TYPES.map(t =>
           `<button class="btn" data-add="${t}" title="Add a ${SHAPE_LABELS[t]} shape">${SHAPE_ICONS[t]} ${SHAPE_LABELS[t]}</button>`
@@ -56,6 +65,7 @@ function renderFlowPage(view) {
     flowUI.drag = null;
     renderFlowPage(view);
   };
+  document.getElementById('copyFlowBtn').onclick = () => copyFlowchartFrom(document.getElementById('flowCopySource').value, view);
   svg.addEventListener('pointerdown', onPointerDown);
   svg.addEventListener('pointermove', onPointerMove);
   svg.addEventListener('pointerup', onPointerUp);
@@ -75,6 +85,42 @@ function renderFlowPage(view) {
   updateToolbar();
   drawFlow();
   drawProps();
+}
+
+function copyFlowchartFrom(sourceSiteId, view) {
+  const destination = currentSite();
+  const source = sites().find(s => s.id === sourceSiteId);
+  if (!source || !destination || source.id === destination.id) return;
+  if (!source.flow.nodes.length) return toast('The selected site has no flowchart to copy.');
+  const message = `Replace the flowchart for "${destination.name}" with the structure from "${source.name}"?\n\nOnly shapes and links will be copied. Existing assignments, progress, and due dates on the selected site will be cleared.`;
+  if (!window.confirm(message)) return;
+
+  const ids = new Map();
+  const incoming = new Set(source.flow.edges.map(edge => edge.to));
+  const nodes = source.flow.nodes.map(node => {
+    const id = uid('n');
+    ids.set(node.id, id);
+    const isStart = node.type === 'terminal' && !incoming.has(node.id);
+    return {
+      id, type: node.type, label: node.label, x: node.x, y: node.y,
+      assignee: null, status: isStart ? 'done' : 'todo', deadline: '',
+      startedAt: null, doneAt: isStart ? new Date().toISOString() : null
+    };
+  });
+  const edges = source.flow.edges
+    .filter(edge => ids.has(edge.from) && ids.has(edge.to))
+    .map(edge => ({ id: uid('e'), from: ids.get(edge.from), to: ids.get(edge.to) }));
+
+  destination.flow = { nodes, edges };
+  Store.save();
+  logActivity(`${curProfile().name} copied the flowchart from ${source.name} to ${destination.name}`);
+  flowUI.selNode = null;
+  flowUI.selEdge = null;
+  flowUI.linkMode = false;
+  flowUI.linkFrom = null;
+  flowUI.drag = null;
+  toast(`Flowchart copied to ${destination.name}.`);
+  renderFlowPage(view);
 }
 
 function updateToolbar() {
